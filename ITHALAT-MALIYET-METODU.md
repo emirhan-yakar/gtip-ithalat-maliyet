@@ -681,3 +681,128 @@ sayısı + kârlı adet, ortalama net marj, en iyi/en kötü ürün+marj. Alt s�
 (`taxOn(Σkâr)` — artan oranlı; ürünler tek tek marjinal bakınca kaçırılan, birlikte üst dilime iten vergi).
 `evalC` artık `T`'yi de döndürür. Doğrulama: 3 aday → 2 kârlı, ort %0,3, yatırım 2,20M ₺, beklenen kâr 754k ₺,
 portföy ROI %34,2, gelir vergisi 166k ₺. Rapor: kulaklık %28,6 SAT, 3 kutu 21 satır. Konsol temiz.
+
+---
+
+## 32. KDV mükellefiyet modu (gerçeğe en yakınlaştıran yapısal düzeltme)
+
+**Sorun (eski model):** Ticari ithalat yapan şahıs mükellef **zorunlu KDV mükellefidir**. Eski hesap
+ithalat KDV'sini *maliyet*, satış fiyatını *KDV dahil gelir* sayıyordu → iki yanlış birbirini kısmen
+dengeliyor ama **net kâr, tam olarak "ödenecek net KDV" kadar şişik** çıkıyordu. İnce marjda 🟢 kararı
+gerçekte 🔴 olabilir.
+
+**Çözüm — `KDV mükellefiyim` anahtarı (varsayılan AÇIK).** Satış fiyatının hemen altında görünür.
+
+**Model (KDV bir pass-through'tır — kâr tamamen KDV *hariç* tutarlarla hesaplanır):**
+```
+netGelir   = AE / (1 + s)                 # s = satış KDV oranı (ürün oranı, oto = P)
+komNet     = (AE·X) / 1,20                # komisyon KDV'si indirilir
+ABn/reklamN/tyEkN = ilgili / 1,20         # yurt içi hizmet KDV'leri indirilir
+müşavir/liman/THC/ambalaj = / 1,20        # hepsi KDV hariç maliyete girer
+ithalat KDV'si → T'den ÇIKAR              # indirilecek KDV, maliyet değil
+netAdet    = netGelir − komNet − (ABn+reklamN+tyEkN) − U
+Ödenecek KDV (parti·bilgi) = Σtahsil KDV − Σindirilecek KDV   # kâra NÖTR, sadece nakit
+```
+Gümrük/ilave/KKDF/damping/bandrol/gözetim/damga: **KDV içermez**, brüt kalır. CIF (mal+navlun+sigorta):
+yabancı ödeme, yurt içi KDV yok (onun KDV'si zaten "ithalat KDV'si" olarak indirilmekte).
+
+**Formül birleştirme (kdvM=false → HER formül eski motora birebir iner):**
+```
+nv(x) = kdvM ? x/1,20 : x                  # kdvM kapalıysa kimlik
+coef  = kdvM ? (1/(1+s) − X/1,20) : (1−X)  # başabaş fiyat AE katsayısı
+AC    = (satisGidN + U) / coef             # kdvM kapalı → (satisGid+U)/(1−X)  (eski AC) ✓
+coefO = kdvM ? ((1−m)/(1+s) − X/1,20) : (1−X−m)
+öneri = (satisGidN + U) / coefO            # kdvM kapalı → (1−X−m) (eski öneri) ✓
+netMarj = netEfektif / netGelir            # kdvM kapalı → netGelir=AE (eski payda) ✓
+```
+Bu yüzden **195-senaryo doğrulanmış motor korunur**: `nv()` kdvM=false iken `x` döndürür, `netGelir=AE`,
+`coef=1−X`. Node regresyonu (§36) 3 senaryoda (iade/fire/gözetim/ilave GV/çoklu paket dahil) **birebir
+eşit** çıktı verdi.
+
+**Doğrulama (default TWS, kur 47, komisyon %13):** mükellef KAPALI→AÇIK: birim maliyet 665,04→554,31 ₺
+(ithalat KDV'si çıktı), net kâr/adet 358,24→298,43 ₺, parti kârı 358.236→298.426 ₺. **Kâr farkı 59.810 ₺
+= tam olarak ödenecek net KDV** → temiz pass-through kanıtı. Marj ~%27,6'da sabit (gelir ve kâr orantılı
+küçülür). Şelalede ithalat KDV'si üstü çizili "indirilir → maliyet değil"; satış dağılımında "− Satış KDV'si
+(devlete) → = KDV hariç gelir"; vergi kutusunda "Ödenecek KDV (parti · kâra nötr)" satırı.
+
+**Modelin sınırı (dürüstlük):** kur farkı/banka gibi KDV'siz kalemler ve devreden KDV zamanlaması
+modellenmez; ödenecek KDV **parti bazlı anlık** gösterilir (aylık beyan netleşmesi değil). Kâr rakamı
+doğru; ödenecek KDV nakit-akışı göstergesidir.
+
+---
+
+## 33. Dampinge karşı vergi + TRT bandrolü (ürün bazında hesabı çökertebilen ikili)
+
+Çin menşeli çok üründe İthalat KDV/İGV'den **ayrı** iki kalem gerçeği vardır; KURALLAR'da kolonu olmayınca
+tüm hesap sessizce yanlış çıkar.
+
+**Dampinge karşı vergi (anti-damping):** Çanta (4202), ayakkabı, bisiklet, cam eşya, menteşe, kalem vb.
+çok sayıda GTİP'te var; çoğu **$/kg** bazlı, %30–70 etkiye ulaşır. Alan: **Gelişmiş → "Dampinge karşı vergi
+($/kg)"**. `damping = $/kg × (adet × birimKg) × kur`, doğrudan T'ye (matraha değil — ek yük). Varsayılan 0.
+Oran GTİP'e özgü → Ticaret Bakanlığı tebliğinden ürün bazında doğrulanmalı; KB'ye genel değer gömülmedi.
+
+**TRT bandrolü:** Bluetooth/alıcılı cihazlar (**TWS kulaklık, BT hoparlör, akıllı saat** dahil) ithalatta
+**CIF üzerinden** TRT bandrol ücretine tabidir (~%4–16 bandı, cihaza göre). Alan: **"TRT bandrol %"**,
+`bandrol = CIF × %`, T'ye. KURALLAR'da BT ürünlerine `band:10` **TAHMİN** olarak gömüldü (`bandEst:true` →
+found kutusunda turuncu "~%10 TAHMİN · TRT teyit" uyarısı ve alana oto yazılır). **Referans vakamız TWS
+kulaklık kapsamda** — bandrol %10 girildiğinde net marj %27,57→%22,64 (~5 puan) düşüyor. Kesin oran güncel
+TRT bandrol tebliğinden doğrulanmalı.
+
+---
+
+## 34. İşletme sabit gideri + Trendyol %1 stopaj (yıl sonu vergi/ROI gerçekçiliği)
+
+**İşletme sabit gideri:** Şahıs mükellefin ürüne bağlı OLMAYAN zorunlu yıllık gideri — **Bağ-Kur (4/b)
+primi + mali müşavir ücreti** — hem nakit çıkışıdır hem **gelir vergisi matrahından düşülür**. Alan:
+**"Yıllık işletme sabit gideri ₺"**. Vergi matrahı: `matrah = max(0, diğerKâr + buÜrünKârı − işletme)`,
+marjinal vergi bu düşülmüş matrah üzerinden (`isletme=0 → eski davranış birebir`). Vergi kutusunda
+"− İşletme gideri (matrahtan)" satırı.
+
+**Trendyol %1 stopaj (7524 s.K.):** Platform, satıcıya ödemeden **%1 gelir vergisi stopajı** kesip vergi
+dairesine yatırır (2025'ten beri). `stopaj = ciro × %1 = (satılan adet × AE) × 0,01`. Gelir vergisinden
+**mahsup** edilir → net etki ~nötr ama nakit ve yıl sonu tahmini için önemli. Vergi kutusu: "− Trendyol %1
+stopaj (peşin)" + "Yıl sonu ödenecek vergi = marjinal − stopaj" (negatifse iade/devir). PDF raporda da satır.
+
+---
+
+## 35. Tedarik süresi (A3 geri dönüş — sermaye baştan bağlanır)
+
+Gerçekte para Ay0'da (sipariş/kapora) çıkar; üretim + deniz + gümrük ≈ **ilk satıştan haftalar–aylar önce**.
+Eski A3 geri dönüş/ROI'yi varıştan başlattığı için ROI olduğundan yüksekti. Alan: **Geri dönüş kutusu →
+"Tedarik süresi (gün)"** (varsayılan 60). Düzeltme:
+```
+leadAy      = tedarikGün / 30
+başabaş süresi = leadAy + başabaşAdet/aylık      # mal hazır olduktan sonra başabaş
+elde tutma   = leadAy + H/aylık                   # sermayenin tam bağlı olduğu süre
+yıllık ROI   = dönemROI × 12/(elde tutma)         # payda tedarik dahil → daha düşük & gerçekçi
+```
+Zaman çizelgesi artık "Ay0 sipariş −T · ~Ay(lead) mal hazır · ~başabaş · ~stok bitti +kâr". Başabaş KPI'ında
+"+X ay tedarik" alt notu. Not: Karşılaştır modülünün ROI'si göreli sıralama için lead'siz kalır (adaylar
+aynı baz).
+
+---
+
+## 36. Küçük gerçek kalemler + motor doğrulama
+
+**Ödeme maliyeti %:** SWIFT/havale + döviz alış-satış makası. `odeme = mal bedeli(J) × %`, T'ye. Varsayılan 0.
+**Numune / QC ₺:** aday başına numune+DHL ve parti başına 3. taraf denetim — parti sabit **batık** maliyet.
+`numune` doğrudan T'ye. **ÖTV uyarısı:** KURALLAR'da `otv:true` (şimdilik Parfüm) → found kutusunda kırmızı
+"⚠ ÖTV'li grup — oranı gümrükten doğrula". Motor alanı açılmadı (ÖTV oranı ürün alt-koduna çok bağlı);
+farkındalık uyarısı yeterli. GEKAP/AEEE tutarı önemsiz, checklist'te (§23) kalır.
+
+**Motor doğrulama (node, scratchpad `verify.js`):** Eski compute ile yeni compute yan yana implemente edildi.
+- **Regresyon:** kdvM=false, 3 senaryo (default TWS; iade%8+fire%2+gözetim+ilaveGV%30+çoklu paket+THC+KKDF+TSE
+  +ambalaj+baseKar; zarar senaryosu) → 11 çıktı metriği (T, U, AC, netAdet, netEfektif, netMarj, toplamKar,
+  başabaşAdet, öneri, marjinalVergi, vergiSonrasi) **hepsi birebir eşit** (< 1e-9).
+- **KDV tutarlılık:** kâr farkı (mükellef kapalı−açık) = 59.810 = ödenecek net KDV (fark < 1 ₺) → pass-through
+  doğru.
+- **Bandrol:** %10 → net marj 5 puan düşüyor.
+
+**Alan/IDS senkronu:** Yeni per-ürün alanları (`satKdv, damping, bandrol, odeme, numune, isletme`) hem Depo
+hem Karşılaştır IDS snapshot listelerine eklendi → adaylar kendi değerlerini taşır. `kdvM` bilinçli olarak
+snapshot DIŞINDA (mükelleflik kullanıcı düzeyinde, tüm adaylara aynı uygulanır). Motor `nv()`/`netGelir`
+soyutlamasıyla hook'lar (tier/payback/scenario/compare) alan adları korunduğu için otomatik uyumlu.
+
+**Bu oturumda eklenen 5 grup:** (32) KDV mükellefiyet modu · (33) damping + TRT bandrol · (34) işletme gideri
++ stopaj · (35) tedarik süresi · (36) ödeme%/numune/ÖTV uyarısı. Hepsi kdvM=false/0 varsayılanında motoru
+birebir koruyacak şekilde gate'li.

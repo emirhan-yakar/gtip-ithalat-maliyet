@@ -199,6 +199,7 @@
   .line.sum{margin-top:4px;padding-top:10px;border-top:2px solid var(--border-strong);border-bottom:0}
   .line.sum .n{color:var(--ink);font-weight:700} .line.sum .a{font-weight:750;font-size:15px}
   .line .tag{font-size:10px;color:var(--faint);margin-left:6px}
+  .line.ded{opacity:.5} .line.ded .a{text-decoration:line-through} .line.ded .n{font-style:italic}
   .bar{height:5px;border-radius:4px;background:var(--border-strong);margin-top:3px;overflow:hidden}
   .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
   .foot{font-size:11.5px;color:var(--faint);text-align:center;padding:18px 22px 40px;line-height:1.6;max-width:1400px;margin:0 auto}
@@ -470,6 +471,13 @@
         <div class="hint" id="navHint"></div>
       </div>
       <div class="field"><label>5 · Satış fiyatı (₺, KDV dahil)</label><input class="num" id="AE" type="number" step="1" value="1299"></div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600">
+          <input type="checkbox" id="kdvM" checked style="width:16px;height:16px;accent-color:var(--acc)">
+          KDV mükellefiyim (ticari ithalat)
+        </label>
+        <div class="hint" id="kdvHint" style="margin-top:4px">Açık: ithalat KDV'si <b>indirilir</b> (maliyet değil), satıştan devlete <b>ödenecek KDV</b> ayrı gösterilir. Kapalı: eski mod — ithalat KDV'si maliyet, satış KDV dahil gelir.</div>
+      </div>
     </div>
 
     <details class="adv" id="tierBox">
@@ -490,7 +498,10 @@
     <details class="adv" id="pbBox">
       <summary><span class="chev">&#9654;</span> Geri dönüş &amp; nakit döngüsü <span style="color:var(--faint);font-weight:400;margin-left:auto">opsiyonel</span></summary>
       <div class="grp">
-        <div class="field"><label>Aylık tahmini satış adedi</label><input class="num" id="aylik" type="number" step="1" value="0"></div>
+        <div class="row2">
+          <div class="field"><label>Aylık tahmini satış adedi</label><input class="num" id="aylik" type="number" step="1" value="0"></div>
+          <div class="field"><label>Tedarik süresi (gün · sipariş→satışa hazır)</label><input class="num" id="tedarik" type="number" step="1" value="60"></div>
+        </div>
         <div class="pb-out" id="pbOut"></div>
       </div>
     </details>
@@ -506,6 +517,7 @@
           <div class="field"><label>İthalat KDV %</label><input class="num" id="P" type="number" step="1" value="20"></div>
           <div class="field"><label>Komisyon %</label><input class="num" id="X" type="number" step="0.5" value="18"></div>
         </div>
+        <div class="field"><label>Satış KDV % (ürün oranı · mükellefse)</label><input class="num" id="satKdv" type="number" step="1" value="20"></div>
         <div class="row2">
           <div class="field"><label>Kargo firması</label><select id="kfirma"></select></div>
           <div class="field"><label>Desi</label><input class="num" id="desi" type="number" step="0.5" value="3"></div>
@@ -536,6 +548,15 @@
           <div class="field"><label>Reklam/pazarlama ₺ (adet)</label><input class="num" id="reklam" type="number" step="0.1" value="0"></div>
           <div class="field"><label>Trendyol ek kesinti ₺ (adet)</label><input class="num" id="tyek" type="number" step="0.1" value="0"></div>
         </div>
+        <div class="row2">
+          <div class="field"><label>Dampinge karşı vergi ($/kg · GTİP'e bağlı)</label><input class="num" id="damping" type="number" step="0.1" value="0"></div>
+          <div class="field"><label>TRT bandrol % (BT/cihaz · CIF üzeri)</label><input class="num" id="bandrol" type="number" step="0.1" value="0"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Ödeme maliyeti % (SWIFT+kur farkı · mal bedeli)</label><input class="num" id="odeme" type="number" step="0.1" value="0"></div>
+          <div class="field"><label>Numune / QC ₺ (parti · batık)</label><input class="num" id="numune" type="number" step="1" value="0"></div>
+        </div>
+        <div class="field"><label>Yıllık işletme sabit gideri ₺ (Bağ-Kur + müşavir · matrahtan düşer)</label><input class="num" id="isletme" type="number" step="1000" value="0"></div>
         <div class="field"><label>Fire / hasar / kayıp oranı %</label><input class="num" id="fire" type="number" step="0.5" value="0"></div>
       </div>
     </details>
@@ -657,14 +678,14 @@ const KB = [
   {n:"Cam şişe / kavanoz",kw:["cam şişe","şişe","kavanoz","parfüm şişesi"],g:"701090910011",K:5,L:25,P:20,kat:"Ev & Yaşam",kom:17,v:true,desi:0.8,kg:0.55},
   {n:"Örme kazak",kw:["kazak","süveter","hırka","triko"],g:"611020910000",K:12,L:39,P:20,kat:"Giyim",kom:20,v:true,desi:2,kg:0.5},
   {n:"Şarj cihazı / adaptör",kw:["şarj","şarj cihazı","adaptör","güç kaynağı","psu"],g:"850440609011",K:3.3,L:0,P:20,kat:"Elektronik Aksesuar",kom:13,v:true,desi:0.25,kg:0.2},
-  {n:"Kulaklık (TWS)",kw:["kulaklık","bluetooth kulaklık","tws","earbuds","airpods"],g:"851830000000",K:0,L:0,P:20,kat:"Elektronik Aksesuar",kom:13,desi:0.2,kg:0.15},
+  {n:"Kulaklık (TWS)",kw:["kulaklık","bluetooth kulaklık","tws","earbuds","airpods"],g:"851830000000",K:0,L:0,P:20,kat:"Elektronik Aksesuar",kom:13,desi:0.2,kg:0.15,band:10,bandEst:true},
   {n:"Powerbank",kw:["powerbank","power bank","taşınabilir şarj"],g:"850760000000",K:2.7,L:0,P:20,kat:"Elektronik Aksesuar",kom:12,desi:0.4,kg:0.35},
-  {n:"Bluetooth hoparlör",kw:["hoparlör","bluetooth hoparlör","speaker"],g:"851822000000",K:2.5,L:0,P:20,kat:"Elektronik Aksesuar",kom:13,desi:0.7,kg:0.45},
+  {n:"Bluetooth hoparlör",kw:["hoparlör","bluetooth hoparlör","speaker"],g:"851822000000",K:2.5,L:0,P:20,kat:"Elektronik Aksesuar",kom:13,desi:0.7,kg:0.45,band:10,bandEst:true},
   {n:"Şarj kablosu (USB)",kw:["kablo","şarj kablosu","usb kablo","type-c kablo"],g:"854442000000",K:0,L:0,P:20,kat:"Elektronik Aksesuar",kom:14,desi:0.15,kg:0.1},
   {n:"Kablosuz şarj standı",kw:["kablosuz şarj","wireless şarj","şarj standı"],g:"850440600000",K:0,L:0,P:20,kat:"Elektronik Aksesuar",kom:13,desi:0.3,kg:0.2},
   {n:"Telefon kılıfı",kw:["kılıf","telefon kılıfı","kapak"],g:"392690970000",K:6.5,L:20,P:20,kat:"Telefon Aksesuar",kom:15,desi:0.1,kg:0.05},
   {n:"Telefon tutucu",kw:["telefon tutucu","araç tutucu","stand tutucu"],g:"830260000000",K:2.7,L:0,P:20,kat:"Telefon Aksesuar",kom:15,desi:0.3,kg:0.15},
-  {n:"Akıllı saat",kw:["akıllı saat","smartwatch","akilli saat"],g:"851762000000",K:0,L:0,P:20,kat:"Elektronik Aksesuar",kom:14,desi:0.15,kg:0.12},
+  {n:"Akıllı saat",kw:["akıllı saat","smartwatch","akilli saat"],g:"851762000000",K:0,L:0,P:20,kat:"Elektronik Aksesuar",kom:14,desi:0.15,kg:0.12,band:10,bandEst:true},
   {n:"Klavye",kw:["klavye","keyboard","mekanik klavye"],g:"847160600000",K:0,L:0,P:20,kat:"Elektronik Aksesuar",kom:12,desi:1.6,kg:0.7},
   {n:"Mouse",kw:["mouse","fare","kablosuz mouse"],g:"847160700000",K:0,L:0,P:20,kat:"Elektronik Aksesuar",kom:12,desi:0.3,kg:0.15},
   {n:"Mousepad",kw:["mousepad","mouse pad","oyuncu pad"],g:"392690970000",K:6.5,L:0,P:20,kat:"Elektronik Aksesuar",kom:15,desi:0.4,kg:0.2},
@@ -730,7 +751,7 @@ const KB = [
   {n:"Oje / nail",kw:["oje","nail","tırnak cila"],g:"330430000000",K:0,L:0,P:20,kat:"Kozmetik",kom:18,desi:0.1,kg:0.08},
   {n:"Takma tırnak / nail art",kw:["takma tırnak","nail art","protez tırnak"],g:"392620000000",K:6.5,L:0,P:20,kat:"Kozmetik",kom:18,desi:0.1,kg:0.05},
   {n:"Makyaj fırçası",kw:["makyaj fırçası","fırça seti"],g:"960330000000",K:3.7,L:0,P:20,kat:"Kozmetik",kom:18,desi:0.3,kg:0.12},
-  {n:"Parfüm",kw:["parfüm","edt","edp","koku"],g:"330300000000",K:0,L:0,P:20,kat:"Kozmetik",kom:18,desi:0.3,kg:0.3},
+  {n:"Parfüm",kw:["parfüm","edt","edp","koku"],g:"330300000000",K:0,L:0,P:20,kat:"Kozmetik",kom:18,desi:0.3,kg:0.3,otv:true},
   {n:"Cilt bakım (serum/krem)",kw:["serum","krem","cilt bakım","nemlendirici"],g:"330499000000",K:0,L:0,P:20,kat:"Kozmetik",kom:18,desi:0.15,kg:0.15},
   {n:"Saç bandı / toka",kw:["toka","saç bandı","saç aksesuar","mandal"],g:"961590000000",K:2.7,L:0,P:20,kat:"Kişisel Bakım",kom:17,desi:0.15,kg:0.05},
   {n:"Manikür / cımbız seti",kw:["cımbız","manikür seti","tırnak makası"],g:"821420000000",K:8.5,L:0,P:20,kat:"Kişisel Bakım",kom:17,desi:0.2,kg:0.1},
@@ -915,41 +936,67 @@ function applyProduct(){
   if(!$('urun').value.trim()){box.className='found';box.innerHTML='Ürün adı yaz — taban GTİP + vergi + komisyonu doldursun.';return;}
   if(!p){box.className='found no';
     box.innerHTML=`Bu ürün tabanda yok. Oranları <b>Gelişmiş</b>'ten elle gir ya da bana sohbette sor, ekleyeyim.`;return;}
-  $('K').value=p.K; $('L').value=p.L; $('P').value=p.P; $('X').value=p.kom;
+  $('K').value=p.K; $('L').value=p.L; $('P').value=p.P; $('X').value=p.kom; $('satKdv').value=p.P;
+  $('bandrol').value=(p.band||0);
   $('desi').value=(p.desi!=null?p.desi:(DESI_KAT[p.kat]||3)); $('birimKg').value=(p.kg!=null?p.kg:(AGIRLIK_KAT[p.kat]||0.5)); setKargo(); setNavlun();
   const badge=p.v?'<span class="pill">gümrük doğrulanmış</span>':'<span class="pill est">gümrük TAHMİN · TARA</span>';
   box.className='found '+(p.v?'ok':'est');
+  const bandLine=p.band?`<div class="kv" style="color:var(--warn)"><span>⚠ TRT bandrolü (BT/cihaz)</span><span class="num">~%${p.band}${p.bandEst?' TAHMİN · TRT teyit':''}</span></div>`:'';
+  const otvLine=p.otv?`<div class="kv" style="color:var(--bad)"><span>⚠ ÖTV'li grup</span><span class="num">ÖTV oranını gümrükten doğrula</span></div>`:'';
   box.innerHTML=`→ <b>${p.n}</b> ${badge}
     <div class="kv"><span>GTİP</span><span class="num">${p.g}</span></div>
     <div class="kv"><span>Gümrük / İlave / KDV</span><span class="num">%${p.K} · %${p.L} · %${p.P}</span></div>
-    <div class="kv"><span>Trendyol: ${p.kat}</span><span class="num">komisyon %${p.kom}*</span></div>`;
+    <div class="kv"><span>Trendyol: ${p.kat}</span><span class="num">komisyon %${p.kom}*</span></div>${bandLine}${otvLine}`;
 }
 function syncRate(){ $('rate').value=RATES[csel.value]; }
 function num(id){const v=parseFloat($(id).value);return isFinite(v)?v:0;}
 
 function compute(){
-  const H=num('H'), F=Math.max(num('F'),1);
-  const birimTL=num('price')*num('rate');
+  const H=num('H'), F=Math.max(num('F'),1), rate=num('rate');
+  const kdvM=$('kdvM').checked, s=num('satKdv')/100, iv=0.20;      // s: satış KDV; iv: yurt içi gider KDV'si (indirilecek)
+  const nv=x=>kdvM?x/(1+iv):x;                                     // mükellefse yurt içi gideri KDV'den arındır (kdvM=false → x aynen)
+  const birimTL=num('price')*rate;
   const J=H*birimTL, M=num('M'), sigorta=(num('sigorta')/1000)*(J+M), O=J+M+sigorta; // sigorta CIF'in parçası
-  const gozTL=num('gozetim')*H*num('rate'), Otax=Math.max(J,gozTL)+M+sigorta; // gözetim: vergi matrahı tabanı
+  const gozTL=num('gozetim')*H*rate, Otax=Math.max(J,gozTL)+M+sigorta; // gözetim: vergi matrahı tabanı
   const K=num('K')/100, L=num('L')/100, P=num('P')/100;
-  const gumruk=Otax*K, ilave=Otax*L, kdvMatrah=Otax+gumruk+ilave, KDV=kdvMatrah*P;
-  const kkdf=Otax*(num('kkdf')/100); // vadeli ithalatta %6
-  const damga=num('damga'), liman=num('liman'), thc=num('thc')*num('rate'), tse=num('tse'), ambalajTL=num('ambalaj')*H, musavir=musavirUcret(Otax,num('rate'),num('musavir'));
-  const sabit=damga+musavir+liman+thc+kkdf+tse;
-  const T=O+gumruk+ilave+KDV+sabit+ambalajTL;
+  const gumruk=Otax*K, ilave=Otax*L, kdvMatrah=Otax+gumruk+ilave, KDV=kdvMatrah*P; // KDV: ithalatta ödenen tam tutar
+  const KDVcost=kdvM?0:KDV;                                        // mükellefse indirilir → maliyet değil
+  const kkdf=Otax*(num('kkdf')/100);                              // vadeli ithalatta %6
+  const damping=num('damping')*(H*num('birimKg'))*rate;           // dampinge karşı vergi: $/kg × toplam kg × kur
+  const bandrol=(num('bandrol')/100)*O;                           // TRT bandrol: CIF üzerinden
+  const odemeMal=(num('odeme')/100)*J;                            // SWIFT + kur farkı: mal bedeli üzerinden
+  const numune=num('numune');                                     // parti sabit batık (numune + QC)
+  const damga=num('damga'), tse=num('tse');
+  const musavirG=musavirUcret(Otax,rate,num('musavir')), limanG=num('liman'), thcG=num('thc')*rate, ambalajG=num('ambalaj')*H;
+  const musavir=nv(musavirG), liman=nv(limanG), thc=nv(thcG), ambalajTL=nv(ambalajG); // yurt içi hizmet KDV'si indirilir
+  const sabit=damga+musavir+liman+thc+kkdf+tse+damping+bandrol+odemeMal+numune;
+  const T=O+gumruk+ilave+KDVcost+sabit+ambalajTL;
   const fire=num('fire')/100, sat=H*(1-fire), U=sat>0?T/sat:NaN, Utek=U/F;
   const X=num('X')/100, AB=num('AB'), AE=num('AE'), m=num('hedef')/100, reklam=num('reklam'), tyEk=num('tyek');
-  const satisGid=AB+reklam+tyEk, AC=(1-X)!=0?(U+satisGid)/(1-X):Infinity, komisyon=AE*X;
-  const netAdet=AE*(1-X)-satisGid-U;
-  const r=num('iade')/100, netEfektif=(1-r)*netAdet-r*AB; // iade: satılanda kâr, iadede kargo yükü
-  const netMarj=AE>0?netEfektif/AE:NaN, toplamKar=sat*netEfektif;
-  const netRev=AE*(1-X)-satisGid, basabasAdet=netRev>0?Math.ceil(T/netRev):Infinity, satisYuzde=H>0?basabasAdet/H:NaN;
-  const oneri=(1-X-m)>0?(U+satisGid)/(1-X-m):Infinity;
-  const base=num('baseKar'), karPozitif=Math.max(toplamKar,0);
-  const marjinalVergi=taxOn(base+karPozitif)-taxOn(base);
+  const netGelir=kdvM?AE/(1+s):AE;                                // KDV hariç eline geçen (kdvM=false → AE)
+  const komisyon=AE*X, komNet=nv(komisyon);                       // komisyon KDV dahil fiyattan kesilir; KDV'si indirilir
+  const ABn=nv(AB), reklamN=nv(reklam), tyEkN=nv(tyEk), satisGidN=ABn+reklamN+tyEkN;
+  const netRev=netGelir-komNet-satisGidN;                          // U hariç birim katkı
+  const coef=kdvM?(1/(1+s)-X/(1+iv)):(1-X);                        // AE katsayısı (kdvM=false → 1−X)
+  const AC=coef>0?(satisGidN+U)/coef:Infinity;                     // başabaş fiyat
+  const coefO=kdvM?((1-m)/(1+s)-X/(1+iv)):(1-X-m);
+  const oneri=coefO>0?(satisGidN+U)/coefO:Infinity;               // hedef marj fiyatı
+  const netAdet=netRev-U;
+  const r=num('iade')/100, netEfektif=(1-r)*netAdet-r*ABn;         // iade: satılanda kâr, iadede kargo yükü
+  const netMarj=netGelir>0?netEfektif/netGelir:NaN, toplamKar=sat*netEfektif;
+  const basabasAdet=netRev>0?Math.ceil(T/netRev):Infinity, satisYuzde=H>0?basabasAdet/H:NaN;
+  // Ödenecek KDV (parti · bilgi · kâra nötr): tahsil edilen − indirilecek
+  const outputKDV=kdvM?sat*(AE-netGelir):0;
+  const stripped=x=>kdvM?x*iv/(1+iv):0;                            // bir kalemden indirilecek KDV
+  const inputKDV=kdvM?(KDV + sat*(stripped(komisyon)+stripped(AB)+stripped(reklam)+stripped(tyEk)) + stripped(musavirG)+stripped(limanG)+stripped(thcG)+stripped(ambalajG)):0;
+  const odenecekKDV=Math.max(0,outputKDV-inputKDV);
+  const stopaj=0.01*sat*AE;                                        // Trendyol %1 stopaj (gelir vergisinden mahsup)
+  const base=num('baseKar'), isletme=num('isletme'), karPozitif=Math.max(toplamKar,0);
+  const matrahAlt=Math.max(0,base-isletme), matrahUst=Math.max(0,base+karPozitif-isletme);
+  const marjinalVergi=taxOn(matrahUst)-taxOn(matrahAlt);           // işletme gideri matrahtan düşülür (isletme=0 → eski davranış)
   const efektif=karPozitif>0?marjinalVergi/karPozitif:0, vergiSonrasi=toplamKar-marjinalVergi;
-  return {H,F,birimTL,J,M,sigorta,O,Otax,gozTL,thc,kkdf,tse,ambalajTL,reklam,tyEk,fire,sat,r,netEfektif,K,L,P,gumruk,ilave,kdvMatrah,KDV,damga,musavir,liman,sabit,T,U,Utek,X,AB,AE,m,AC,komisyon,
+  return {H,F,birimTL,J,M,sigorta,O,Otax,gozTL,thc,kkdf,tse,ambalajTL,reklam,tyEk,fire,sat,r,netEfektif,K,L,P,gumruk,ilave,kdvMatrah,KDV,KDVcost,damga,musavir,liman,sabit,T,U,Utek,X,AB,AE,m,AC,komisyon,
+    kdvM,s,netGelir,komNet,ABn,reklamN,tyEkN,damping,bandrol,odemeMal,numune,outputKDV,inputKDV,odenecekKDV,stopaj,isletme,
     netAdet,netMarj,toplamKar,basabasAdet,satisYuzde,oneri,marjinalVergi,efektif,vergiSonrasi};
 }
 function verdict(d){
@@ -983,18 +1030,24 @@ function waterfall(d){
     ...(d.gozTL>d.J?[['⚠ Gözetim matrahı',d.Otax,'beyan yerine asgari kıymet','sum']]:[]),
     ['+ Gümrük vergisi',d.gumruk,`matrah × ${TL0.format(d.K*100)}%`],
     ['+ İlave gümrük vergisi',d.ilave,`matrah × ${TL0.format(d.L*100)}%`],
-    ['+ İthalat KDV',d.KDV,`(matrah+vergi) × ${TL0.format(d.P*100)}%`],
+    ...(d.bandrol>0?[['+ TRT bandrolü',d.bandrol,`CIF × %${num('bandrol').toLocaleString('tr-TR')}`]]:[]),
+    ...(d.damping>0?[['+ Dampinge karşı vergi',d.damping,`$${num('damping').toLocaleString('tr-TR')}/kg × kg`]]:[]),
+    ...(d.kdvM
+      ? [['İthalat KDV',d.KDV,`indirilir → maliyet değil`,'ded']]
+      : [['+ İthalat KDV',d.KDV,`(matrah+vergi) × ${TL0.format(d.P*100)}%`]]),
     ['+ Damga vergisi',d.damga,''],
-    ['+ Gümrük müşaviri',d.musavir,'asgari + binde 3 (CIF>15k$)'],
+    ['+ Gümrük müşaviri',d.musavir,d.kdvM?'asgari+binde3 · KDV indirildi':'asgari + binde 3 (CIF>15k$)'],
     ['+ Liman → depo',d.liman,''],
     ...(d.thc>0?[['+ Liman THC / ordino',d.thc,'20GP elleçleme']]:[]),
+    ...(d.odemeMal>0?[['+ Ödeme maliyeti',d.odemeMal,`mal × %${num('odeme').toLocaleString('tr-TR')}`]]:[]),
     ...(d.kkdf>0?[['+ KKDF (vadeli)',d.kkdf,'matrah × %'+TL0.format(num('kkdf'))]]:[]),
     ...(d.tse>0?[['+ TSE / uygunluk',d.tse,'TAREKS/belgelendirme']]:[]),
+    ...(d.numune>0?[['+ Numune / QC',d.numune,'parti · batık']]:[]),
     ...(d.ambalajTL>0?[['+ Ambalaj / etiket',d.ambalajTL,TL0.format(num('ambalaj'))+' ₺/adet']]:[]),
   ];
   const maxv=Math.max(d.J,d.KDV,d.gumruk,d.ilave,d.M,1);
   $('waterfall').innerHTML=rows.map(r=>{
-    const bar=(r[3]!=='sum')&&r[1]>0?`<div class="bar"><i style="width:${Math.min(100,r[1]/maxv*100)}%"></i></div>`:'';
+    const bar=(r[3]!=='sum'&&r[3]!=='ded')&&r[1]>0?`<div class="bar"><i style="width:${Math.min(100,r[1]/maxv*100)}%"></i></div>`:'';
     return line(r[0],money(r[1]),r[2],r[3])+bar;
   }).join('') + line('= Toplam maliyet',money(d.T),'','sum')
     + line('Birim maliyet','<b>'+money(d.U)+'</b>',d.fire>0?`satılabilir ${int(d.sat)} adet · tekli ${money(d.Utek)}`:`tekli ${money(d.Utek)}`,'sum');
@@ -1008,10 +1061,15 @@ function pricing(d){
   ].join('');
 }
 function tax(d){
+  const yilSonu=d.marjinalVergi-d.stopaj; // stopaj mahsup sonrası ödenecek (negatif → iade/devir)
   $('tax').innerHTML=[
     line('Vergi öncesi kâr (bu ürün)',money0(d.toplamKar)),
     line('Diğer yıllık kâr (matrah)',money0(num('baseKar'))),
+    ...(d.isletme>0?[line('− İşletme gideri (matrahtan)',money0(-d.isletme),'Bağ-Kur+müşavir · yıllık')]:[]),
     line('Marjinal gelir vergisi',money0(d.marjinalVergi),`efektif ${pct(d.efektif*100)}`),
+    line('− Trendyol %1 stopaj (peşin)',money0(-d.stopaj),'ciro × %1 · mahsup'),
+    line('Yıl sonu ödenecek vergi',money0(yilSonu>0?yilSonu:0),yilSonu<0?`${money0(-yilSonu)} iade/devir`:'stopaj düşülmüş'),
+    ...(d.kdvM?[line('Ödenecek KDV (parti · kâra nötr)',money0(d.odenecekKDV),'tahsil − indirilecek · nakit')]:[]),
     line('Vergi sonrası net kâr','<b>'+money0(d.vergiSonrasi)+'</b>','','sum'),
   ].join('');
 }
@@ -1019,11 +1077,13 @@ function split(d){
   const pos=v=>v>=0?'pos':'neg';
   $('split').innerHTML=[
     line('Alıcının ödediği',money(d.AE)),
-    line('− Trendyol komisyonu',money(-d.komisyon),`${TL0.format(d.X*100)}%`),
-    line('− Kargo',money(-d.AB)),
-    ...(d.reklam>0?[line('− Reklam/pazarlama',money(-d.reklam))]:[]),
-    ...(d.tyEk>0?[line('− Trendyol ek kesinti',money(-d.tyEk))]:[]),
-    line('− Birim maliyet',money(-d.U)),
+    ...(d.kdvM?[line('− Satış KDV (devlete)',money(-(d.AE-d.netGelir)),`%${TL0.format(d.s*100)} · içindeki`),
+      line('= KDV hariç gelir',money(d.netGelir),'','sum')]:[]),
+    line('− Trendyol komisyonu',money(-d.komNet),d.kdvM?`%${TL0.format(d.X*100)} · KDV hariç`:`${TL0.format(d.X*100)}%`),
+    line('− Kargo',money(-d.ABn),d.kdvM?'KDV hariç':''),
+    ...(d.reklamN>0?[line('− Reklam/pazarlama',money(-d.reklamN),d.kdvM?'KDV hariç':'')]:[]),
+    ...(d.tyEkN>0?[line('− Trendyol ek kesinti',money(-d.tyEkN),d.kdvM?'KDV hariç':'')]:[]),
+    line('− Birim maliyet',money(-d.U),d.kdvM?'ithalat KDV hariç':''),
     `<div class="line ${d.r>0?'':'sum'}"><span class="n">${d.r>0?'Net (satılırsa)':'= Net kâr / adet'}</span><span class="a ${pos(d.netAdet)}">${money(d.netAdet)}</span></div>`,
     ...(d.r>0?[line(`− İade düzeltmesi (%${TL0.format(d.r*100)})`,money(d.netEfektif-d.netAdet)),
       `<div class="line sum"><span class="n">= Net kâr / adet (iade sonrası)</span><span class="a ${pos(d.netEfektif)}"><b>${money(d.netEfektif)}</b></span></div>`]:[]),
@@ -1045,6 +1105,7 @@ function render(){
 $('urun').addEventListener('input',()=>{applyProduct();render();});
 csel.addEventListener('change',()=>{syncRate();render();});
 document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',render));
+$('kdvM').addEventListener('change',render);
 const kf=$('kfirma');["PTT","Aras","Yurtiçi"].forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;kf.appendChild(o);});
 function setKargo(){ $('AB').value=kargoUcret($('kfirma').value,num('desi')).toFixed(2); }
 $('kfirma').addEventListener('change',()=>{setKargo();render();});
@@ -1137,7 +1198,7 @@ $('urun').value="Kulaklık (TWS)"; applyProduct(); csel.value="USD"; syncRate();
 /* ===== Depo (çok ürünlü, birleşik lojistik dağıtımı, çok depo) ===== */
 (function(){
   const g=id=>document.getElementById(id);
-  const IDS=["price","rate","H","M","AE","K","L","P","X","AB","hedef","F","damga","musavir","liman","baseKar","sigorta","gozetim","iade","kkdf","thc","tse","ambalaj","reklam","tyek","fire","desi","birimKg"];
+  const IDS=["price","rate","H","M","AE","K","L","P","X","AB","hedef","F","damga","musavir","liman","baseKar","sigorta","gozetim","iade","kkdf","thc","tse","ambalaj","reklam","tyek","fire","desi","birimKg","satKdv","damping","bandrol","odeme","numune","isletme"];
   let store; try{store=JSON.parse(localStorage.getItem("gtip_depolar"));}catch(e){store=null;}
   if(!store||!Array.isArray(store.depolar)||!store.depolar.length){store={aktif:0,depolar:[{ad:"Deposum",items:[]}]};}
   if(store.aktif>=store.depolar.length)store.aktif=0;
@@ -1219,6 +1280,8 @@ $('urun').value="Kulaklık (TWS)"; applyProduct(); csel.value="USD"; syncRate();
           +row('Net marj', P(d.netMarj))
           +row('Önerilen fiyat (hedef marj)', M(d.oneri))
           +row('Gelir vergisi (marjinal)', M(d.marjinalVergi))
+          +row('− Trendyol %1 stopaj (mahsup)', M(d.stopaj))
+          +(d.kdvM?row('Ödenecek KDV (parti · nakit)', M(d.odenecekKDV)):'')
           +row('Vergi sonrası kâr', M(d.vergiSonrasi))
         +'</table></div>'
         +'<div class="pr-box" style="grid-column:1/-1"><h3>Maliyet zinciri (landed cost)</h3><table>'
@@ -1228,8 +1291,10 @@ $('urun').value="Kulaklık (TWS)"; applyProduct(); csel.value="USD"; syncRate();
           +row('= CIF (gümrük kıymeti)', '<b>'+M(d.O)+'</b>')
           +row('+ Gümrük vergisi', M(d.gumruk))
           +row('+ İlave gümrük vergisi', M(d.ilave))
-          +row('+ İthalat KDV', M(d.KDV))
-          +row('+ Sabit (damga · müşavir · liman · KKDF · TSE)', M(d.sabit))
+          +row(d.kdvM?'İthalat KDV (indirilir · maliyet değil)':'+ İthalat KDV', M(d.kdvM?0:d.KDV))
+          +(d.bandrol>0?row('+ TRT bandrolü', M(d.bandrol)):'')
+          +(d.damping>0?row('+ Dampinge karşı vergi', M(d.damping)):'')
+          +row('+ Sabit (damga · müşavir · liman · KKDF · TSE · ödeme · numune)', M(d.sabit))
           +row('= Toplam maliyet', '<b>'+M(d.T)+'</b>')
           +row('Birim maliyet', '<b>'+M(d.U)+'</b>')
         +'</table></div>'
@@ -1318,7 +1383,7 @@ $('urun').value="Kulaklık (TWS)"; applyProduct(); csel.value="USD"; syncRate();
 
 /* ===== KARSILASTIR / ADAY URUNLER MODULE ===== */
 (function(){
-  var IDS=["price","rate","H","M","AE","K","L","P","X","AB","hedef","F","damga","musavir","liman","baseKar","sigorta","gozetim","iade","kkdf","thc","tse","ambalaj","reklam","tyek","fire","desi","birimKg","aylik"];
+  var IDS=["price","rate","H","M","AE","K","L","P","X","AB","hedef","F","damga","musavir","liman","baseKar","sigorta","gozetim","iade","kkdf","thc","tse","ambalaj","reklam","tyek","fire","desi","birimKg","aylik","satKdv","damping","bandrol","odeme","numune","isletme"];
   var list; try{list=JSON.parse(localStorage.getItem("gtip_adaylar"));}catch(e){list=null;}
   if(!Array.isArray(list)) list=[];
   function save(){try{localStorage.setItem("gtip_adaylar",JSON.stringify(list));}catch(e){}}
@@ -1472,24 +1537,26 @@ $('urun').value="Kulaklık (TWS)"; applyProduct(); csel.value="USD"; syncRate();
     if(aylik<=0){ out.innerHTML='<div class="tier-hint">Aylık tahmini satış adedini gir → yatırım kaç ayda geri döner, stok kaç ayda erir, sermayenin yıllık getirisi (ROI) çıksın.</div>'; return; }
     var H=d.H, T=d.T, basabas=d.basabasAdet, kar=d.toplamKar;
     if(!(H>0)){ out.innerHTML='<div class="tier-hint">Adet 0 — hesap yok.</div>'; return; }
-    var satisAy=H/aylik;
-    var paybackAy=(isFinite(basabas))? basabas/aylik : Infinity;
+    var leadAy=num('tedarik')/30;                          // sipariş → satışa hazır (sermaye baştan bağlı)
+    var eritAy=H/aylik;                                     // salt satış süresi
+    var satisAy=leadAy+eritAy;                              // toplam elde tutma (tedarik + erime)
+    var paybackAy=(isFinite(basabas))? leadAy+basabas/aylik : Infinity; // başabaş: hazır olduktan sonra
     var devir=(satisAy>0)? 12/satisAy : NaN;
     var donemROI=(T>0)? kar/T : NaN;
-    var yillikROI=(donemROI===donemROI && satisAy>0)? donemROI*(12/satisAy) : NaN;
+    var yillikROI=(donemROI===donemROI && satisAy>0)? donemROI*(12/satisAy) : NaN; // payda tedarik dahil
     var msgs=[];
     if(kar<=0) msgs.push('<div class="pb-warn">⚠ Bu fiyattan kâr yok — yatırım geri dönmez. Önce fiyat/marjı düzelt.</div>');
     else if(isFinite(basabas) && basabas>H) msgs.push('<div class="pb-warn">⚠ Başabaş '+NR(basabas)+' adet, stok yalnız '+NR(H)+' — bu parti başabaşa ulaşmıyor.</div>');
     var kpis='<div class="pb-kpis">'
       +'<div class="pb-k"><div class="l">Peşin yatırım</div><div class="v">'+TL(T)+'</div></div>'
-      +'<div class="pb-k'+(kar>0?' hero':'')+'"><div class="l">Başabaş süresi</div><div class="v">'+(kar>0?AY(paybackAy):'—')+'</div></div>'
-      +'<div class="pb-k"><div class="l">Stok erime süresi</div><div class="v">'+AY(satisAy)+'</div></div>'
+      +'<div class="pb-k'+(kar>0?' hero':'')+'"><div class="l">Başabaş süresi</div><div class="v">'+(kar>0?AY(paybackAy):'—')+'</div><div class="l" style="opacity:.6">+'+AY(leadAy)+' tedarik</div></div>'
+      +'<div class="pb-k"><div class="l">Elde tutma (tedarik+erime)</div><div class="v">'+AY(satisAy)+'</div></div>'
       +'<div class="pb-k"><div class="l">Stok devir</div><div class="v">'+((devir===devir)?(Math.round(devir*10)/10).toLocaleString('tr-TR')+'×/yıl':'—')+'</div></div>'
       +'<div class="pb-k"><div class="l">Parti net kârı</div><div class="v">'+TL(kar)+'</div></div>'
       +'<div class="pb-k'+(yillikROI>0?' hero':'')+'"><div class="l">Yıllık ROI (sermaye)</div><div class="v">'+PC(yillikROI)+'</div></div>'
       +'</div>';
     var time = (kar>0)
-      ? '<div class="pb-time">Ay 0: <b>−'+TL(T)+'</b> peşin çıkış · ~Ay '+((paybackAy===paybackAy&&isFinite(paybackAy))?(Math.round(paybackAy*10)/10).toLocaleString('tr-TR'):'—')+': <b>başabaş</b> · ~Ay '+((satisAy===satisAy)?(Math.round(satisAy*10)/10).toLocaleString('tr-TR'):'—')+': stok bitti, <b>+'+TL(kar)+'</b> net kâr.</div>'
+      ? '<div class="pb-time">Ay 0: <b>−'+TL(T)+'</b> sipariş/peşin · ~Ay '+((leadAy===leadAy)?(Math.round(leadAy*10)/10).toLocaleString('tr-TR'):'—')+': <b>mal hazır</b> · ~Ay '+((paybackAy===paybackAy&&isFinite(paybackAy))?(Math.round(paybackAy*10)/10).toLocaleString('tr-TR'):'—')+': <b>başabaş</b> · ~Ay '+((satisAy===satisAy)?(Math.round(satisAy*10)/10).toLocaleString('tr-TR'):'—')+': stok bitti, <b>+'+TL(kar)+'</b> net kâr.</div>'
       : '';
     out.innerHTML = msgs.join('') + kpis + time;
   };
