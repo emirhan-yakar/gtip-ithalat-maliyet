@@ -3,3 +3,7 @@
 *.yedek.xlsx
 *.csv
 .DS_Store
+
+# Yerel build araçları (public repoya girmez)
+make_public.py
+publish.sh
