@@ -452,6 +452,9 @@
 
   /* Header düğmeleri: hafif dolgu + aktif basış hissi zaten var; PDF'e vurgu */
   .tgl.accent{border-color:color-mix(in srgb,var(--accent) 45%,var(--border-strong));color:var(--accent-ink)}
+  /* Harita sekmesi (ayrı sayfaya link) */
+  .tab-link{text-decoration:none}
+  .tab-link:hover{color:var(--accent-ink);border-color:var(--accent)}
 </style>
 
 <header class="top">
@@ -467,6 +470,7 @@
 <nav class="tabs" role="tablist">
   <button class="tab on" type="button" data-view="calc">🧮 Hesaplayıcı</button>
   <button class="tab" type="button" data-view="sup">🏭 Tedarikçiler <span class="tab-n">236</span></button>
+  <a class="tab tab-link" href="harita.html" target="_blank" rel="noopener" title="Çin → Türkiye tedarikçi & nakliye haritası (yeni sekme)">🗺 Çin Haritası <span style="font-size:11px;opacity:.7">↗</span></a>
 </nav>
 <div id="view-calc">
 <section class="hero">
@@ -1795,7 +1799,7 @@ $('urun').value="Kulaklık (TWS)"; applyProduct(); csel.value="USD"; syncRate();
     q('view-calc').hidden = (v!=='calc');
     q('view-sup').hidden  = (v!=='sup');
   }
-  document.querySelectorAll('.tab').forEach(function(b){b.addEventListener('click',function(){switchView(b.getAttribute('data-view'));});});
+  document.querySelectorAll('.tab[data-view]').forEach(function(b){b.addEventListener('click',function(){switchView(b.getAttribute('data-view'));});});
 
   /* --- Tedarikçi CSV dışa aktarma --- */
   function supFiltered(){

@@ -852,3 +852,34 @@ Motor/hook'lara dokunmadan, salt görsel/ergonomi katmanı. Hepsi ID korumalı, 
   (dar ekranda metrik üste geçer). **Not:** KPI'lara giriş animasyonu bilinçli EKLENMEDİ — `#kpis` her
   render'da innerHTML yenilendiği için her tuş vuruşunda titrer. Doğrulama: tarayıcıda tüm metrik/durum
   renkleri, switch (checked→teal+thumb sağ), scroll, konsol temiz.
+
+---
+
+## 39. Çin tedarikçi & nakliye haritası (ayrı sayfa: `harita.html`)
+
+`emirhan-yakar/etsy-china-sourcing` reposundaki interaktif Çin haritası (`tedarikci_grafigi.html`)
+hesaplayıcıya **ayrı sayfa** olarak eklendi. Sekme çubuğunda **🗺 Çin Haritası ↗** (`<a href="harita.html"
+target="_blank">`) yeni sekmede açar. Tek dosyayı şişirmemek için ayrı tutuldu (harita ~1,3MB, salt
+istendiğinde yüklenir).
+
+**İçerik:** Çin il sınırları (GEO) + Çin→Türkiye nakliye koridoru ülke sınırları (KOR) üzerinde 236 tedarikçi
+şehir kümelerine yerleşik (kategori-grubu renkli nokta), sol kenarda 9 kategori grubu + alt-kategoriler
+(sayılı), firma/kategoriye tıklayınca aynı kategoridekiler **sinapslarla** bağlanır, sağda detay paneli
+(ürünler·GTİP·hedef pazar·Etsy eşleşmesi·tip·MOQ·kapasite·notlar), tekerlek zoom + sürükle-gez. **4 nakliye
+rotası** Mersin'e (ANA VARIŞ): Deniz·Süveyş (~28-35g, en ucuz), Deniz·Ümit Burnu (~48-55g), Tren·Orta Koridor
+(~15-20g), Hava (~5-8g, en pahalı) — hesaplayıcının navlun modlarıyla tematik bütünlük.
+
+**PII güvenliği (kritik):** Kaynak `tedarikci_grafigi.html` **119 dolu gerçek iletişim** (tel/mail/wechat)
+içeriyor ve o repo şu an public. gtip reposu public olduğu için harita `sanitize_harita.py` (scratchpad) ile
+arındırıldı: FIRMS dizisinde tel/mail/wechat boşaltıldı + serbest-metin alanlarında telefon **ve e-posta**
+regex temizlendi (gtip/moq/web hariç), doğrulama kalıntı=0. Detay paneli iletişimi zaten koşullu render ettiği
+için (`row=(k,v)=>v?…:''`) boş alanlar hiç görünmez. Sanitized harita **hem projede hem skill'de** (tam-
+iletişimli sürüm yalnız kaynak repoda kalır). `publish.sh` ③ adımına harita.html iletişim taraması eklendi
+(kazara tam sürüm push'unu durdurur). Sekme JS'i `.tab[data-view]` ile sınırlandı → anchor `switchView(null)`
+tetikleyip görünümü boşaltmıyor. **Doğrulama:** tarayıcıda harita render (236/41 şehir/55 kategori · 4 rota),
+firma tıkla→detay açılır **iletişim satırı yok**, konsol temiz; hesaplayıcıdan link yeni sekmede açar,
+hesaplayıcı görünümü bozulmaz.
+
+**NOT (kullanıcıya):** Kaynak repo `etsy-china-sourcing` public ve içindeki `tedarikci_grafigi.html` +
+`Cin_Tedarikci_Veritabani.xlsx` gerçek tedarikçi iletişimini barındırıyor → istenmiyorsa repo private
+yapılmalı ya da bu iki dosya gitignore + `git rm --cached` ile geçmişten çıkarılmalı.
