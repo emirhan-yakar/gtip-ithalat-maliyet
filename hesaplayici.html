@@ -406,6 +406,52 @@
     #printReport .pr-foot{margin-top:16px;font-size:10px;color:#777}
     @page{margin:14mm}
   }
+
+  /* ===== ARAYÜZ RAFİNASYONU (v2) ===== */
+  /* Bağımsız kayan sticky kenar çubuğu — uzun içerikte alt akordeonlara erişim */
+  .inputs{max-height:calc(100vh - 100px);overflow-y:auto;overflow-x:hidden;
+    scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;overscroll-behavior:contain}
+  .inputs::-webkit-scrollbar{width:9px}
+  .inputs::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:9px;border:2px solid transparent;background-clip:padding-box}
+  .inputs::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 55%,var(--border-strong));background-clip:padding-box}
+  .inputs::-webkit-scrollbar-track{background:transparent}
+  @media (max-width:900px){.inputs{position:static;max-height:none;overflow:visible}}
+
+  /* Klavye erişilebilirliği: net focus halkası (fare tıklamasında görünmez) */
+  a:focus-visible,button:focus-visible,summary:focus-visible,.tab:focus-visible,.switch input:focus-visible+.track{
+    outline:2px solid var(--accent);outline-offset:2px;border-radius:10px}
+  summary:focus-visible{outline-offset:-2px}
+
+  /* Verdict: kararı anında okutan büyük metrik */
+  .verdict{flex-wrap:wrap}
+  .vmetric{display:flex;flex-direction:column;justify-content:center;line-height:1;padding-right:18px;
+    margin-right:2px;border-right:1px solid var(--border-strong);white-space:nowrap}
+  .vmetric.empty{display:none}
+  .vmetric .big{font:800 32px/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .vmetric .lab{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin-top:6px}
+  .vmetric .big.pos{color:var(--good)} .vmetric .big.neg{color:var(--bad)} .vmetric .big.wn{color:var(--warn)}
+  .verdict .why{flex:1 1 240px;min-width:0}
+  @media (max-width:560px){.vmetric{border-right:0;padding-right:0;border-bottom:1px solid var(--border-strong);padding-bottom:12px;margin-bottom:2px;width:100%}}
+
+  /* KDV mükellefi — gerçek toggle switch (eski düz checkbox + bozuk var(--acc) yerine) */
+  .switch{display:flex;align-items:center;gap:11px;cursor:pointer;user-select:none}
+  .switch input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+  .switch .track{flex:none;position:relative;width:42px;height:24px;border-radius:999px;
+    background:var(--border-strong);border:1px solid var(--border);transition:background .2s}
+  .switch .thumb{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.4,0,.2,1)}
+  .switch input:checked+.track{background:linear-gradient(120deg,var(--accent),var(--accent-2));border-color:transparent;box-shadow:0 0 14px var(--glow2)}
+  .switch input:checked+.track .thumb{transform:translateX(18px)}
+  .switch-lab{font-size:13px;font-weight:650;color:var(--ink);display:flex;flex-direction:column;line-height:1.25}
+  .switch-sub{font-size:11px;font-weight:500;color:var(--faint)}
+
+  /* KPI kartlarında hero için ince üst vurgu şeridi + girişte kademeli beliriş */
+  .kpi{position:relative}
+  .kpi.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:var(--radius) var(--radius) 0 0;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  /* Header düğmeleri: hafif dolgu + aktif basış hissi zaten var; PDF'e vurgu */
+  .tgl.accent{border-color:color-mix(in srgb,var(--accent) 45%,var(--border-strong));color:var(--accent-ink)}
 </style>
 
 <header class="top">
@@ -414,7 +460,7 @@
     <span class="t">İthalat Maliyet &amp; Fiyat Motoru</span>
     <span class="s">Çin → Trendyol · ürün adından oto GTİP + komisyon · şahıs mükellef · 2026</span>
   </div>
-  <button class="tgl" id="pdfBtn" type="button">🖨 PDF</button>
+  <button class="tgl accent" id="pdfBtn" type="button">🖨 PDF</button>
   <button class="tgl" id="themeBtn" type="button">◐ Tema</button>
 </header>
 
@@ -427,7 +473,7 @@
   <span class="eyebrow">◆ GTİP · Çin → Trendyol · 2026</span>
   <h1 class="hero-h">İthalat maliyetini ve <span class="grad">kararını saniyede</span> gör</h1>
   <p class="hero-sub">Ürün adını yaz — GTİP, gümrük &amp; KDV, kategori komisyonu, navlun ve 20GP kapasitesi otomatik gelsin; başabaş, marj ve <b>SAT / VAZGEÇ</b> kararı anında çıksın.</p>
-  <div class="chips"><span class="chip">📦 190 ürün tabanı</span><span class="chip">🚢 20GP hacim + ağırlık</span><span class="chip">✓ Doğrulanmış motor</span></div>
+  <div class="chips"><span class="chip"><span id="chipKB">190</span> ürün tabanı 📦</span><span class="chip">🚢 20GP hacim + ağırlık</span><span class="chip">✓ Doğrulanmış motor</span></div>
   <div class="demo" id="demo">
     <div class="demo-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="demo-title">canlı örnek · gerçek motor</span></div>
     <div class="demo-body">
@@ -446,8 +492,8 @@
     <div class="grp">
       <div class="lbl">Temel Girdi</div>
       <div class="field">
-        <label for="urun">1 · Ürün adı (yaz — GTİP &amp; komisyon otomatik)</label>
-        <input id="urun" type="text" list="urunList" placeholder="ör. yastık, kulaklık, tişört…" autocomplete="off">
+        <label for="urun">1 · Ürün adı veya GTİP (yaz — oran &amp; komisyon otomatik)</label>
+        <input id="urun" type="text" list="urunList" placeholder="ör. kulaklık · ya da 851830" autocomplete="off">
         <datalist id="urunList"></datalist>
         <div class="found" id="found"></div>
       </div>
@@ -472,11 +518,12 @@
       </div>
       <div class="field"><label>5 · Satış fiyatı (₺, KDV dahil)</label><input class="num" id="AE" type="number" step="1" value="1299"></div>
       <div class="field">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600">
-          <input type="checkbox" id="kdvM" checked style="width:16px;height:16px;accent-color:var(--acc)">
-          KDV mükellefiyim (ticari ithalat)
+        <label class="switch">
+          <input type="checkbox" id="kdvM" checked>
+          <span class="track"><span class="thumb"></span></span>
+          <span class="switch-lab">KDV mükellefiyim<span class="switch-sub">ticari ithalat</span></span>
         </label>
-        <div class="hint" id="kdvHint" style="margin-top:4px">Açık: ithalat KDV'si <b>indirilir</b> (maliyet değil), satıştan devlete <b>ödenecek KDV</b> ayrı gösterilir. Kapalı: eski mod — ithalat KDV'si maliyet, satış KDV dahil gelir.</div>
+        <div class="hint" id="kdvHint" style="margin-top:6px">Açık: ithalat KDV'si <b>indirilir</b> (maliyet değil), satıştan devlete <b>ödenecek KDV</b> ayrı gösterilir. Kapalı: eski mod — ithalat KDV'si maliyet, satış KDV dahil gelir.</div>
       </div>
     </div>
 
@@ -560,11 +607,26 @@
         <div class="field"><label>Fire / hasar / kayıp oranı %</label><input class="num" id="fire" type="number" step="0.5" value="0"></div>
       </div>
     </details>
+
+    <details class="adv" id="rulesBox">
+      <summary><span class="chev">&#9654;</span> GTİP oran tablosu (KURALLAR) <span style="color:var(--faint);font-weight:400;margin-left:auto">CSV tazele</span></summary>
+      <div class="grp">
+        <div class="tier-hint">Oran tablosunu CSV indir → resmî listelerden (İthalat Rejimi · İlave GV · KDV · damping tebliğleri) güncelle → geri yükle. <b>Offline; canlı bağlantı yok.</b> GTİP'e göre eşleşir; yeni satır eklenebilir.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button type="button" class="btn-ghost" id="rulesCsvOut">&#11015; Oran tablosu CSV</button>
+          <button type="button" class="btn-ghost" id="rulesTpl">&#128196; Şablon</button>
+          <label for="rulesCsvIn" class="btn-ghost" style="cursor:pointer">&#11014; CSV'den oran yükle</label>
+          <input id="rulesCsvIn" type="file" accept=".csv,text/csv" style="display:none">
+        </div>
+        <div class="tier-out" id="rulesOut"></div>
+      </div>
+    </details>
   </aside>
 
   <main class="results">
     <div class="verdict" id="verdict">
       <span class="badge" id="vBadge">—</span>
+      <div class="vmetric empty" id="vMetric"></div>
       <span class="why" id="vWhy"></span>
     </div>
     <div class="kpis" id="kpis"></div>
@@ -913,10 +975,24 @@ const norm=s=>(s||'').toLocaleLowerCase('tr').trim();
 // datalist doldur
 const dl=$('urunList');
 KB.forEach(p=>{const o=document.createElement('option');o.value=p.n;dl.appendChild(o);});
+function syncKBcount(){const c=$('chipKB'); if(c) c.textContent=KB.length;}
+syncKBcount();
 const csel=$('cur');Object.keys(RATES).forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;csel.appendChild(o);});
 
 function match(txt){
   const t=norm(txt); if(!t) return null;
+  // 0) GTİP numarası girişi: 6+ rakam → GTİP önek eşleşmesi (ör "851830" ya da "8518.30" → 851830000000)
+  const digits=t.replace(/\D/g,'');
+  if(digits.length>=6){
+    let g4=null,gs=0;
+    for(const p of KB){ const g=p.g.replace(/\D/g,'');
+      if(g===digits) return p;
+      if(g.startsWith(digits) && digits.length>gs){g4=p;gs=digits.length;}
+    }
+    if(g4) return g4;
+    // GTİP bulunamadı → ada göre eşleşmeye düşme (saf rakam girişinde anlamsız)
+    if(/^\d[\d.\s]*$/.test(t)) return null;
+  }
   // 1) tam ad; 2) anahtar kelime içeriyor mu (iki yönlü)
   let best=null,score=0;
   for(const p of KB){
@@ -1000,15 +1076,17 @@ function compute(){
     netAdet,netMarj,toplamKar,basabasAdet,satisYuzde,oneri,marjinalVergi,efektif,vergiSonrasi};
 }
 function verdict(d){
-  const el=$('verdict'),b=$('vBadge'),w=$('vWhy');
+  const el=$('verdict'),b=$('vBadge'),w=$('vWhy'),mt=$('vMetric');
   el.classList.remove('v-good','v-warn','v-bad');
-  if(!(d.netAdet===d.netAdet)){b.textContent='—';w.textContent='';return;}
-  if(d.netAdet<=0){el.classList.add('v-bad');b.textContent='🔴 Vazgeç / Fiyat Artır';
+  const setMetric=(val,cls)=>{ if(val==null){mt.className='vmetric empty';mt.innerHTML='';}
+    else{mt.className='vmetric';mt.innerHTML=`<span class="big ${cls}">${val}</span><span class="lab">net marj</span>`;} };
+  if(!(d.netAdet===d.netAdet)){b.textContent='—';w.textContent='';setMetric(null);return;}
+  if(d.netAdet<=0){el.classList.add('v-bad');b.textContent='🔴 Vazgeç / Fiyat Artır';setMetric(pct(d.netMarj*100),'neg');
     w.innerHTML=`Bu fiyattan <b>${money(d.netAdet)}/adet zarar</b>. Başabaş fiyat <b>${money(d.AC)}</b> — en az bunun üzerine çık.`;}
-  else if(d.netMarj<d.m){el.classList.add('v-warn');b.textContent='🟡 Düşük Marj';
-    w.innerHTML=`Kârlısın ama net marj <b>${pct(d.netMarj*100)}</b>, hedefin (${pct(d.m*100)}) altında. Hedef için fiyat <b>${money(d.oneri)}</b> olmalı.`;}
-  else{el.classList.add('v-good');b.textContent='🟢 Sat';
-    w.innerHTML=`Net marj <b>${pct(d.netMarj*100)}</b>, hedefi tutuyor. Adet başı <b>${money(d.netAdet)}</b>, tümü satılırsa <b>${money0(d.toplamKar)}</b> (vergi öncesi).`;}
+  else if(d.netMarj<d.m){el.classList.add('v-warn');b.textContent='🟡 Düşük Marj';setMetric(pct(d.netMarj*100),'wn');
+    w.innerHTML=`Kârlısın ama net marj hedefin (${pct(d.m*100)}) altında. Hedef için fiyat <b>${money(d.oneri)}</b> olmalı; adet başı <b>${money(d.netAdet)}</b>.`;}
+  else{el.classList.add('v-good');b.textContent='🟢 Sat';setMetric(pct(d.netMarj*100),'pos');
+    w.innerHTML=`Hedefi tutuyor. Adet başı <b>${money(d.netAdet)}</b>, tümü satılırsa <b>${money0(d.toplamKar)}</b> (vergi öncesi).`;}
 }
 function kpiTiles(d){
   const t=[
@@ -1738,5 +1816,85 @@ $('urun').value="Kulaklık (TWS)"; applyProduct(); csel.value="USD"; syncRate();
   window.__supCsvBuild=supBuild;
   var sx=q('supCsv'); if(sx) sx.addEventListener('click',function(){ window.__csv.download('gtip_tedarikciler.csv', supBuild()); });
   apply();
+})();
+
+/* ===== KURALLAR (GTİP oran tablosu) CSV İÇE/DIŞA AKTARMA ===== */
+(function(){
+  var COLS=['urun','gtip','gumruk','ilave','kdv','komisyon','bandrol','otv','kategori','desi','kg','anahtar'];
+  function nf(v){ v=String(v==null?'':v).trim().replace(',','.'); var n=parseFloat(v); return isFinite(n)?n:0; }
+  function buildCsv(){
+    var lines=[COLS.join(',')];
+    KB.forEach(function(p){
+      var row=[p.n, p.g, p.K, p.L, p.P, p.kom, (p.band!=null?p.band:''), (p.otv?1:''), (p.kat||''),
+        (p.desi!=null?p.desi:''), (p.kg!=null?p.kg:''), (p.kw||[]).join('|')];
+      lines.push(row.map(function(v){return window.__csv.esc(v);}).join(','));
+    });
+    return lines.join('\n');
+  }
+  function template(){
+    return COLS.join(',')+'\n'+
+      'Örnek ürün,392690970000,6.5,20,20,15,,,Telefon Aksesuar,0.1,0.05,ornek|yeni urun\n'+
+      'BT örnek (bandrollü),851830000000,0,0,20,13,10,,Elektronik Aksesuar,0.2,0.15,ornek kulaklik';
+  }
+  function importText(text){
+    var rows=window.__csv.parse(text); if(rows.length<2) return {add:0,upd:0,err:'satır yok'};
+    var head=rows[0].map(function(h){return String(h||'').trim().toLocaleLowerCase('tr');});
+    var ix={}; COLS.forEach(function(c){ ix[c]=head.indexOf(c); });
+    if(ix.gtip<0 && ix.urun<0) return {add:0,upd:0,err:'urun ya da gtip kolonu yok'};
+    var add=0,upd=0;
+    for(var r=1;r<rows.length;r++){
+      var row=rows[r]; if(!row || !row.length) continue;
+      var get=function(c){ return ix[c]>=0 ? (row[ix[c]]||'').trim() : ''; };
+      var g=get('gtip').replace(/[^\d]/g,''), nm=get('urun');
+      if(!g && !nm) continue;
+      // eşleşen KB kaydı: önce GTİP (rakam), sonra ad
+      var found=null;
+      if(g) found=KB.find(function(p){return p.g.replace(/\D/g,'')===g;});
+      if(!found && nm) found=KB.find(function(p){return norm(p.n)===norm(nm);});
+      var kwRaw=get('anahtar'), kw=kwRaw?kwRaw.split('|').map(function(s){return s.trim();}).filter(Boolean):null;
+      var otvv=get('otv'), otv=(otvv==='1'||norm(otvv)==='evet'||norm(otvv)==='true'||norm(otvv)==='x');
+      var bandRaw=get('bandrol'), band=(bandRaw!==''?nf(bandRaw):null);
+      if(found){
+        if(g) found.g=g;
+        if(ix.gumruk>=0&&get('gumruk')!=='') found.K=nf(get('gumruk'));
+        if(ix.ilave>=0&&get('ilave')!=='') found.L=nf(get('ilave'));
+        if(ix.kdv>=0&&get('kdv')!=='') found.P=nf(get('kdv'));
+        if(ix.komisyon>=0&&get('komisyon')!=='') found.kom=nf(get('komisyon'));
+        if(bandRaw!==''){ if(band) found.band=band; else delete found.band; delete found.bandEst; }
+        if(ix.otv>=0) { if(otv) found.otv=true; else delete found.otv; }
+        if(ix.kategori>=0&&get('kategori')!=='') found.kat=get('kategori');
+        if(ix.desi>=0&&get('desi')!=='') found.desi=nf(get('desi'));
+        if(ix.kg>=0&&get('kg')!=='') found.kg=nf(get('kg'));
+        if(kw&&kw.length) found.kw=kw;
+        upd++;
+      } else {
+        if(!nm) continue; // yeni kayıt için ad şart
+        var p={n:nm, kw:(kw&&kw.length?kw:[norm(nm)]), g:(g||'000000000000'),
+          K:nf(get('gumruk')), L:nf(get('ilave')), P:(get('kdv')!==''?nf(get('kdv')):20),
+          kat:(get('kategori')||'Diğer'), kom:(get('komisyon')!==''?nf(get('komisyon')):15),
+          desi:(get('desi')!==''?nf(get('desi')):null), kg:(get('kg')!==''?nf(get('kg')):null)};
+        if(band) p.band=band; if(otv) p.otv=true;
+        KB.push(p); add++;
+      }
+    }
+    // datalist'i yeniden kur
+    dl.innerHTML=''; KB.forEach(function(p){var o=document.createElement('option');o.value=p.n;dl.appendChild(o);});
+    if(typeof syncKBcount==='function') syncKBcount();
+    applyProduct(); render();
+    return {add:add,upd:upd};
+  }
+  function out(msg,cls){ var o=$('rulesOut'); if(o) o.innerHTML='<div class="tier-hint'+(cls?' '+cls:'')+'">'+msg+'</div>'; }
+  var bo=$('rulesCsvOut'); if(bo) bo.addEventListener('click',function(){ window.__csv.download('gtip_oran_tablosu.csv', buildCsv()); out('✓ '+KB.length+' satır indirildi. Güncelleyip aynı kolonlarla geri yükle.'); });
+  var bt=$('rulesTpl'); if(bt) bt.addEventListener('click',function(){ window.__csv.download('gtip_oran_sablonu.csv', template()); out('✓ Şablon indirildi. GTİP ile eşleşen satır güncellenir, yeni GTİP eklenir.'); });
+  var fi=$('rulesCsvIn'); if(fi) fi.addEventListener('change',function(e){
+    var f=e.target.files&&e.target.files[0]; if(!f) return;
+    var rd=new FileReader();
+    rd.onload=function(){ try{ var res=importText(String(rd.result));
+      if(res.err){ out('✗ '+res.err,'tier-warn'); }
+      else out('✓ Yüklendi: <b>'+res.upd+'</b> oran güncellendi, <b>'+res.add+'</b> yeni ürün eklendi. Toplam '+KB.length+' kayıt.');
+    }catch(err){ out('✗ Okunamadı: '+err.message,'tier-warn'); } finally { fi.value=''; } };
+    rd.readAsText(f,'utf-8');
+  });
+  window.__rules={csv:buildCsv, load:importText, tpl:template};
 })();
 </script>

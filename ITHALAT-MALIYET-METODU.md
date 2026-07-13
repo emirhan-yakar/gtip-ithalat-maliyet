@@ -806,3 +806,49 @@ soyutlamasıyla hook'lar (tier/payback/scenario/compare) alan adları korunduğu
 **Bu oturumda eklenen 5 grup:** (32) KDV mükellefiyet modu · (33) damping + TRT bandrol · (34) işletme gideri
 + stopaj · (35) tedarik süresi · (36) ödeme%/numune/ÖTV uyarısı. Hepsi kdvM=false/0 varsayılanında motoru
 birebir koruyacak şekilde gate'li.
+
+---
+
+## 37. GTİP oran kaynağı: neden CSV tazeleme, canlı API değil
+
+**Karar (2026-07-13):** GTİP oranlarını canlı API yerine **küratörlü KB + CSV içe/dışa aktarma** ile
+besliyoruz. Gerekçe:
+- **Canlı API yok/uygunsuz:** Türkiye'de resmî ücretsiz public GTİP API'si yok; TARA CAPTCHA'lı, TPS/BİLGE
+  iç sistem. Olsa bile client-side tek-dosya HTML'den devlet sitesine `fetch` → **CORS** engeli + offline'ın
+  bitmesi. Aracın mimarisine aykırı.
+- **Tek Excel yetmez:** Gümrük Giriş Tarife Cetveli (~17.000 satır) yalnız **temel gümrük vergisi**ni verir;
+  **ilave GV, damping, TRT bandrol, KDV listeleri AYRI tebliğlerde**. Tek kaynak tam resmi vermez → küratörlü
+  tablo + büyük siparişte müşavir teyidi zaten doğru duruş.
+
+**Uygulanan (mimari korunarak, canlı bağlantı yok):**
+- **Doğrudan GTİP araması** (`match()` §0 dalı): ürün alanına 6+ rakam yazınca (ör `851830` ya da `8518.30`)
+  KB'de GTİP önek eşleşmesiyle bulunur; saf-rakam girişte ada düşmez (yanlış eşleşme yok). Bilinmeyen GTİP →
+  "tabanda yok".
+- **KURALLAR CSV içe/dışa aktar** (Gelişmiş altı "GTİP oran tablosu" bloğu, `window.__rules`): Kolonlar
+  `urun,gtip,gumruk,ilave,kdv,komisyon,bandrol,otv,kategori,desi,kg,anahtar`. Dışa: tüm KB (190 satır).
+  İçe: **GTİP'e göre eşleşen satır güncellenir, yeni GTİP eklenir** (ad ile de eşleşir); Türkçe virgül→nokta,
+  `anahtar` `|` ayraçlı, `bandrol` boş→sil, `otv` 1/evet/x. Yükleyince datalist yeniden kurulur + render.
+  Şablon butonu örnek 2 satır verir. Resmî listelerden (İthalat Rejimi · İlave GV · KDV · damping tebliğleri)
+  yılda bir-iki güncelleyip yüklemek için.
+
+**Doğrulama (tarayıcı, localhost):** GTİP `851830`/`8518.30`→Kulaklık, `999999`→tabanda yok; CSV export 190
+satır doğru başlık; import 1 güncelleme (kulaklık gümrük 0→5, bandrol 10→12) + 1 yeni ürün (ad **ve** GTİP
+`853710` ile bulunur), KB 190→191. Konsol temiz.
+
+---
+
+## 38. Arayüz rafinasyonu (v2 — "en iyi form")
+
+Motor/hook'lara dokunmadan, salt görsel/ergonomi katmanı. Hepsi ID korumalı, kdvM=false davranışı değişmez.
+- **Verdict büyük metrik:** Karar banner'ına badge yanında **dev net-marj rakamı** (`#vMetric`, `verdict()`
+  doldurur) — SAT/DÜŞÜK/VAZGEÇ kararı ve marj tek bakışta. Zararlıda kırmızı, düşükte sarı, iyide yeşil.
+- **Bağımsız kayan kenar çubuğu:** `.inputs` artık `max-height:calc(100vh-100px); overflow-y:auto` + temalı
+  ince scrollbar → çok akordeon açıkken alttakilere (KURALLAR CSV vb.) erişim. Mobilde (<900px) sticky kapalı.
+- **KDV toggle switch:** Eski düz checkbox (`accent-color:var(--acc)` — bozuk token) yerine gerçek **kaydırmalı
+  switch** (teal gradient track, animasyonlu thumb). `#kdvM` id + change listener korundu.
+- **Hero KPI üst şeridi:** `.kpi.hero::before` ince teal gradient çizgi (birim maliyet vurgusu).
+- **Erişilebilirlik + cila:** `:focus-visible` klavye halkası (fare tıklamasında görünmez), dinamik ürün
+  sayısı chip'i (`#chipKB`=KB.length, CSV import'ta güncellenir), PDF butonuna vurgu, verdict `flex-wrap`
+  (dar ekranda metrik üste geçer). **Not:** KPI'lara giriş animasyonu bilinçli EKLENMEDİ — `#kpis` her
+  render'da innerHTML yenilendiği için her tuş vuruşunda titrer. Doğrulama: tarayıcıda tüm metrik/durum
+  renkleri, switch (checked→teal+thumb sağ), scroll, konsol temiz.
