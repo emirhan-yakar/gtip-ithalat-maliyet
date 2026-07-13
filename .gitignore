@@ -1,0 +1,5 @@
+# Kişisel/hassas veri — public repoya girmez
+*.xlsx
+*.yedek.xlsx
+*.csv
+.DS_Store
